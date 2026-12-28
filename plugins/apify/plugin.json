@@ -1,0 +1,62 @@
+{
+  "api": 1,
+  "id": "apify",
+  "name": "Apify",
+  "version": "1.3.0",
+  "description": "Adds the LinkedIn jobs found by one of your Apify Actors or tasks to every search. Apify runs the scraper and charges your Apify credits; this plugin signs in with your API token and reads the results of its latest finished run. It is only for LinkedIn: Career Agent reads company career sites and free job boards itself.",
+  "author": "Career Agent",
+  "homepage": "https://docs.apify.com/api/v2",
+  "settings": [
+    {
+      "key": "token",
+      "label": "Apify API token",
+      "secret": true,
+      "required": true,
+      "help": "In Apify Console, open Settings, then API & Integrations, and copy a personal API token."
+    },
+    {
+      "key": "source",
+      "label": "LinkedIn Actor or task",
+      "required": true,
+      "help": "Its ID, its name such as username/actor-name, or the address of its page in Apify Console. A task keeps your search (job title, place, past 24 hours) with the Actor, so a new run searches for the right jobs."
+    },
+    {
+      "key": "max_items",
+      "label": "Most jobs to read from each run",
+      "type": "number",
+      "default": 200,
+      "help": "Up to 1000."
+    },
+    {
+      "key": "linkedin",
+      "label": "Allow Actors that collect from LinkedIn",
+      "type": "checkbox",
+      "default": false,
+      "help": "Needed: this plugin only reads LinkedIn jobs. LinkedIn's terms forbid automated collection, so this is off unless you turn it on. No LinkedIn sign-in is used or stored, and Career Agent itself still never opens linkedin.com."
+    },
+    {
+      "key": "start",
+      "label": "Start a new run after each search",
+      "type": "checkbox",
+      "default": false,
+      "help": "Uses your Apify credits. An Actor that charges per result is charged for no more jobs than the number above. The new run's jobs arrive with the next search. You can schedule runs in Apify Console instead."
+    }
+  ],
+  "access": {
+    "hosts": [
+      "api.apify.com"
+    ]
+  },
+  "connection": {
+    "function": "check",
+    "note": "Connecting signs in to Apify with your token and checks that it can open a LinkedIn Actor or task."
+  },
+  "sources": [
+    {
+      "id": "results",
+      "label": "Apify",
+      "function": "search",
+      "note": "LinkedIn jobs from your Apify Actor or task. Each run uses your Apify credits"
+    }
+  ]
+}

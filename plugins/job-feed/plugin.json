@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "id": "job-feed",
+  "name": "Job feed",
+  "version": "1.1.0",
+  "description": "Adds jobs from an RSS, Atom or JSON feed to every search. Many job boards and company sites publish one.",
+  "author": "Career Agent",
+  "settings": [
+    { "key": "url", "label": "Feed address", "type": "url", "required": true },
+    {
+      "key": "company",
+      "label": "Company",
+      "help": "Fill this in when the feed belongs to one employer. Otherwise the company is read from each entry."
+    }
+  ],
+  "access": { "hosts": ["setting:url"] },
+  "connection": { "function": "check" },
+  "sources": [{ "id": "feed", "label": "Job feed", "function": "search" }]
+}

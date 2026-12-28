@@ -1,0 +1,16 @@
+# Keys and passwords. Only the example, which holds placeholders, is shared.
+.env
+.env.*
+*.env
+!.env.example
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+node_modules/
+*.db
+*.db-*
+master.key
+dist/

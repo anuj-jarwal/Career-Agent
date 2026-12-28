@@ -1,0 +1,53 @@
+{
+  "api": 1,
+  "id": "webhook",
+  "name": "Webhook",
+  "version": "1.1.0",
+  "description": "Sends a job to Slack, Discord, Zapier, Make, n8n or any address that accepts a POST request.",
+  "author": "Career Agent",
+  "settings": [
+    {
+      "key": "url",
+      "label": "Webhook address",
+      "type": "url",
+      "required": true,
+      "secret": true,
+      "help": "Copy it from the service that should receive the jobs."
+    },
+    {
+      "key": "format",
+      "label": "Format",
+      "type": "choice",
+      "choices": ["JSON", "Slack", "Discord"],
+      "default": "JSON",
+      "help": "Zapier, Make and n8n use JSON."
+    }
+  ],
+  "access": { "hosts": ["setting:url"] },
+  "connection": {
+    "function": "check",
+    "note": "Connecting sends one test message to the address, so you can see where jobs will arrive."
+  },
+  "actions": [
+    {
+      "id": "send",
+      "label": "Send to webhook",
+      "description": "Sends the job's title, company, match, links and published contact.",
+      "function": "send",
+      "inputs": [{ "key": "note", "label": "Note to add" }]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Tell me about strong matches",
+      "trigger": "job.scored",
+      "min_match": 80,
+      "steps": [{ "action": "webhook.send" }]
+    },
+    {
+      "name": "Tell me when an application is ready",
+      "trigger": "application.ready",
+      "steps": [{ "action": "webhook.send", "inputs": { "note": "Ready for your approval" } }]
+    }
+  ]
+}

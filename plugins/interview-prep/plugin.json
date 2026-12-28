@@ -1,0 +1,33 @@
+{
+  "api": 1,
+  "id": "interview-prep",
+  "name": "Interview prep",
+  "version": "1.0.0",
+  "description": "Writes a preparation sheet for one job: likely questions, examples from your own work, gaps to prepare for, and questions to ask.",
+  "author": "Career Agent",
+  "access": { "profile": true, "ai": true },
+  "actions": [
+    {
+      "id": "sheet",
+      "label": "Make an interview sheet",
+      "description": "Uses the job description and your resume. Read it through before you rely on it.",
+      "function": "sheet",
+      "inputs": [
+        {
+          "key": "round",
+          "label": "Interview round",
+          "type": "choice",
+          "choices": ["Any", "Recruiter call", "Technical", "Hiring manager", "HR and offer"],
+          "default": "Any"
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Prepare me for interviews",
+      "trigger": "job.interview",
+      "steps": [{ "action": "interview-prep.sheet" }]
+    }
+  ]
+}
