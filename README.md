@@ -42,7 +42,7 @@ A local-first personal job-search assistant. It helps organize job discovery, co
    .\start.cmd
    ```
 
-   Or run `.`start.ps1` from PowerShell (without the extra backticks).
+   Or run `./start.ps1` from PowerShell.
 4. On first start, configure the NVIDIA API key in `backend\.env` or through the application Settings page.
 5. Open [http://localhost:8000](http://localhost:8000).
 
