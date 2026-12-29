@@ -213,6 +213,11 @@ def title_relevance(title: str, targets: list[str]) -> float:
     return best
 
 
+def is_generic(title: str) -> bool:
+    """Whether a title says nothing about the field or stack, such as "Software Engineer" or "Application Developer"."""
+    return not title_tokens(title) - _ROLE_WORDS - {"application", "applications"}
+
+
 def is_excluded(title: str, exclude: list[str]) -> bool:
     low = title.lower()
     # Whole words only: "java" does not exclude JavaScript, and "c" does not exclude "C2C" or "e-commerce".

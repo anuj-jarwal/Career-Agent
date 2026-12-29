@@ -437,3 +437,33 @@ def test_a_database_from_the_earlier_version_is_upgraded_in_place(candidate, mak
         job = db.get(Job, job_id)
         assert job.title == "Backend Engineer" and job.contacts is None
         assert not list(db.scalars(select(Automation))) and not list(db.scalars(select(AutomationRun)))
+
+
+def test_found_jobs_that_do_not_fit_the_resume_are_set_aside_but_the_users_own_are_kept(
+    candidate, make_job, monkeypatch
+):
+    now = utcnow()
+    todo = dict(posted_at=now, match_score=None, match=None)
+    other = "Java, Spring Boot, Kotlin, Oracle and Hibernate for a bank. " * 9
+    ids = {
+        "fits": make_job(candidate, status="new", **todo),
+        "poor": make_job(candidate, status="new", company="Poor Match Ltd", **todo),
+        "other": make_job(candidate, status="new", title="Software Engineer", description=other, **todo),
+        "saved": make_job(candidate, status="saved", title="Software Engineer", description=other, **todo),
+    }
+    monkeypatch.setattr(
+        flow.matching, "score_job", lambda llm, job, *a: {"score": 30 if job.company == "Poor Match Ltd" else 80}
+    )
+    runner = _runner(_run(candidate, plan={"titles": ["Backend Developer", "Software Engineer"]}), llm=object())
+
+    def statuses():
+        with SessionLocal() as db:
+            return {k: db.get(Job, i).status for k, i in ids.items()}
+
+    runner.step_extract()
+    assert statuses() == {"fits": "new", "poor": "new", "other": "dismissed", "saved": "saved"}
+    runner.step_score()
+    assert statuses() == {"fits": "new", "poor": "dismissed", "other": "dismissed", "saved": "saved"}
+    with SessionLocal() as db:
+        assert "Only a 30% match" in db.get(Job, ids["poor"]).events[-1].note
+        assert "Not a fit for your resume" in db.get(Job, ids["other"]).events[-1].note

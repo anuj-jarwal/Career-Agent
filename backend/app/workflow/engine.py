@@ -91,6 +91,7 @@ KINDS = {
 }
 CONTACTS_PER_RUN = 40  # employers; the rest follow in the next run
 POSTS_PER_EMPLOYER = 10
+POOR_MATCH = 50  # found jobs that compare worse than this with the resume are set aside, not listed
 
 
 class Cancelled(Exception):
@@ -296,6 +297,16 @@ class Runner:
                 results.append(alerts)
             everything = discovery.merge([j for r in results for j in r.jobs])
             keep = {k: m for k, m in everything.items() if discovery.is_relevant(m.job, plan, prefs, dated=True)}
+            titled = len(keep)
+            keep = {
+                k: m
+                for k, m in keep.items()
+                if not discovery.resume_mismatch(m.job.title, m.job.description, plan, data)
+            }
+            if titled > len(keep):
+                self.say(
+                    "discover", f"{titled - len(keep)} left out because they ask for work your resume does not show"
+                )
             round_new = 0
             with session_scope() as db:
                 fresh_by: dict[str, int] = {}
@@ -401,6 +412,9 @@ class Runner:
                 exp_min=job.exp_min,
             )
             job.prefilter = discovery.prefilter(raw, plan, data, prefs)
+            # Checked again now that the full description may have been read, and for jobs found by earlier searches.
+            if not job.status_locked and (why := discovery.resume_mismatch(job.title, job.description, plan, data)):
+                set_status(db, job, "dismissed", "agent", f"Not a fit for your resume: {why}")
 
         ok, bad = self.each("extract", ids, work, workers=6)
         with SessionLocal() as db:
@@ -438,6 +452,10 @@ class Runner:
             job.match = matching.score_job(self.llm, job, data, prefs)
             job.match_score, job.match_profile_id = job.match["score"], row.id
             emit(db, self.user_id, "job.scored", job)
+            # A job the user picked stays, whatever its score.
+            if not chosen and job.status == "new" and not job.status_locked:
+                if job.match_score < min(POOR_MATCH, prefs.min_match):
+                    set_status(db, job, "dismissed", "agent", f"Only a {job.match_score}% match with your resume")
 
         ok, bad = self.each("score", ids, work, workers=4)
         with SessionLocal() as db:

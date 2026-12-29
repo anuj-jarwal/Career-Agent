@@ -561,3 +561,22 @@ def test_a_search_leaves_out_levels_above_the_candidate_and_stacks_their_resume_
     later = discovery.beyond_profile(_mern(7))
     assert not discovery.is_excluded("Senior Software Engineer", later)
     assert discovery.is_excluded("VP of Engineering", later)
+
+
+def test_a_general_title_needs_skills_from_the_resume():
+    plan = SearchPlan(["Full-Stack Developer (MERN Stack)", "React Developer", "Software Engineer"], [])
+
+    def why(title, text=""):
+        return discovery.resume_mismatch(title, text, plan, _mern(2.1))
+
+    assert not why("Software Engineer", "You will build our web app in React and Node.js.")
+    assert not why("Full Stack Engineer")  # the candidate's own line of work, with only an excerpt to go on
+    assert not why("Staff Software Engineer (MERN + LangChain)")  # MERN names four skills of the resume
+    assert not why("Software Engineer", "Our stack is MERN.")
+    # General titles that say nothing about the stack, or name another one.
+    assert "general" in why("Software Engineer, FinOps Automation", "We apply machine learning to finance.")
+    assert "general" in why("Software Test Engineer", "Azure and Jira. You also use Git.")
+    assert "Java" in why("Java Fullstack Developer", "Some React.")
+    assert "React Native" in why("React Native Developer")
+    # The candidate's kind of title, but the post asks for another stack.
+    assert "Kotlin" in why("Full Stack Developer", "Kotlin, Spring Boot, Oracle, Kafka, Kubernetes and a little React.")

@@ -18,7 +18,16 @@ from ..geo import cities_in, countries_in, location_fit
 from ..llm.client import LLM, untrusted
 from ..net.fetch import SafeFetcher, host_of
 from ..schemas import Preferences, ProfileData
-from ..sources.base import RawJob, SearchContext, SearchPlan, is_excluded, parse_date, title_passes, title_relevance
+from ..sources.base import (
+    RawJob,
+    SearchContext,
+    SearchPlan,
+    is_excluded,
+    is_generic,
+    parse_date,
+    title_passes,
+    title_relevance,
+)
 from ..sources.careers import DEFAULT_BOARDS, Board, search_boards
 from ..sources.registry import SOURCES, Source
 from ..text import (
@@ -111,6 +120,41 @@ def plan_search(llm: LLM, profile: ProfileData, prefs: Preferences, avoid: list[
     return SearchPlan(
         titles=[t for t in titles if t][:7] or [profile.current_role], keywords=keywords[:6], exclude=exclude
     )
+
+
+# Asked for in most job posts, so sharing them says nothing about whether the work fits.
+_EVERYWHERE = {"Git", "GitHub", "Agile", "Scrum", "Kanban", "Jira", "Confluence", "REST APIs", "CI/CD"}
+
+
+def _spell_out(text: str) -> str:
+    """Name the skills behind "MERN" and "MEAN", so a post that says only that still shows its stack."""
+    text = re.sub(r"\bMERN\b", "MERN (MongoDB, Express.js, React, Node.js)", text)
+    return re.sub(r"\bMEAN\b", "MEAN (MongoDB, Express.js, Angular, Node.js)", text)
+
+
+def resume_mismatch(title: str, description: str, plan: SearchPlan, profile: ProfileData) -> str:
+    """Why this job is not the candidate's kind of work, or "" when it may be. Plain reading, no AI.
+
+    A title such as "Software Engineer" covers every stack, so it counts only when the post also names skills from the
+    resume. A title that names the candidate's own line of work passes unless the post clearly asks for another stack.
+    """
+    evidence = _spell_out(profile.evidence())
+
+    def split(text: str) -> tuple[list[str], list[str]]:
+        asked = [s for s in find_skills(_spell_out(text)) if s not in _EVERYWHERE]
+        asked = [s for s in asked if not any(s != o and has_term(o, s) for o in asked)]  # "React Native" is not "React"
+        return asked, [s for s in asked if has_term(evidence, s)]
+
+    named, own = split(title)
+    if named and not own:
+        return f"the title asks for {' and '.join(named[:3])}, which your resume does not show"
+    asked, shared = split(f"{title}\n{description}")
+    if len(asked) >= 4 and len(shared) / len(asked) < 0.25:
+        return f"it asks for {', '.join([s for s in asked if s not in shared][:4])}, which your resume does not show"
+    specific = [t for t in plan.titles if not is_generic(t)]
+    if not shared and title_relevance(title, specific) < 0.6:
+        return "the title is general and the post names none of your main skills"
+    return ""
 
 
 # --- merging ---------------------------------------------------------------------------------
